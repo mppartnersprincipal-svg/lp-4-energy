@@ -8,7 +8,7 @@ export default function NotFound() {
     <section
       id="nao-encontrada"
       aria-labelledby="erro-title"
-      className="navy-glow relative isolate flex min-h-[80svh] items-center overflow-hidden pt-(--header-h)"
+      className="navy-glow relative isolate flex min-h-[80svh] items-center overflow-hidden pt-(--topo-h)"
     >
       <RingMark className="absolute top-1/2 right-[-6rem] -z-10 w-96 -translate-y-1/2 text-cyan opacity-[0.08] lg:right-[8%]" />
       <div className="container-site flex max-w-2xl flex-col gap-6 py-20">

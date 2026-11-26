@@ -19,7 +19,7 @@ test('funnel counts unique sessions per section over sessions that opened the pa
 });
 
 test('funnel follows the section order of each page', () => {
-  assert.deepEqual(SECTIONS.home.slice(0, 3), ['topo', 'numeros', 'para-quem']);
+  assert.deepEqual(SECTIONS.home.slice(0, 3), ['topo', 'promocao', 'numeros']);
   assert.equal(SECTIONS.home.at(-1), 'cta-final');
   assert.deepEqual(Object.keys(SECTIONS), ['home']);
   assert.equal(SECTIONS.home.includes('diagnostico'), true);

@@ -64,7 +64,7 @@ export function MobileMenu({ isOpen, onClose, pathname }: MobileMenuProps) {
         <animated.div
           id="menu-mobile"
           style={style}
-          className="fixed inset-x-0 top-(--header-h) bottom-0 overflow-y-auto bg-navy-deep lg:hidden"
+          className="fixed inset-x-0 top-(--topo-h) bottom-0 overflow-y-auto bg-navy-deep lg:hidden"
           data-lenis-prevent=""
           data-section="menu"
         >

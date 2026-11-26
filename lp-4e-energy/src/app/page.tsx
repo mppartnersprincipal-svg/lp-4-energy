@@ -10,6 +10,7 @@ import { HowItWorks } from "@/components/sections/HowItWorks";
 import { ManagementGrid } from "@/components/sections/ManagementGrid";
 import { Marquee } from "@/components/sections/Marquee";
 import { OtherSolutions } from "@/components/sections/OtherSolutions";
+import { PromoSection } from "@/components/sections/PromoSection";
 import { RevenueModel } from "@/components/sections/RevenueModel";
 import { SecurityBlocks } from "@/components/sections/SecurityBlocks";
 import { Stats } from "@/components/sections/Stats";
@@ -33,6 +34,7 @@ export default function HomePage() {
       <JsonLd data={buildPersonSchema()} />
       <Hero />
       <Marquee />
+      <PromoSection />
       <Stats />
       <AudienceFit />
       <HowItWorks />

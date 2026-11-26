@@ -27,7 +27,7 @@ import type { PhotoName } from "@/lib/images";
 type Icon = ComponentType<IconProps>;
 
 /** Data da última revisão do conteúdo (aparece no rodapé e no schema WebPage). Atualizar a cada mudança de copy. */
-export const CONTENT_UPDATED_AT = "2026-11-02";
+export const CONTENT_UPDATED_AT = "2026-11-26";
 export const CONTENT_PUBLISHED_AT = "2026-10-22";
 
 /** Fontes oficiais citadas na página (links externos com rel="noopener") */
@@ -85,6 +85,31 @@ export const MARQUEE = [
   "Relatórios de desempenho",
   "BESS e sistemas híbridos",
 ] as const;
+
+/** Promoção "Comprou, Ganhou!" (arte enviada pelo cliente em 26/11/2026): faixa no topo + seção #promocao. */
+export const PROMO = {
+  ticker: [
+    "Promoção Comprou, Ganhou!",
+    "Invista na sua usina solar com a 4E Energy e ganhe uma moto elétrica",
+    "Confira as condições",
+  ],
+  tickerLabel: "Promoção Comprou, Ganhou: invista na sua usina solar com a 4E Energy e ganhe uma moto elétrica. Ver a promoção",
+  eyebrow: "Promoção 4E Energy",
+  title: "Comprou, ganhou:",
+  titleHighlight: "invista na sua usina e ganhe uma moto elétrica.",
+  description:
+    "Quem fecha o projeto da sua usina solar com a 4E Energy durante a promoção ganha uma moto elétrica personalizada 4E Energy. A usina gera a sua renda recorrente e a moto vai junto.",
+  steps: [
+    "Fale com um especialista e receba o estudo de viabilidade",
+    "Feche o projeto da sua usina com a 4E Energy",
+    "Receba a sua moto elétrica 4E Energy",
+  ],
+  cta: "Quero participar da promoção",
+  ctaMessage: "Olá, vim pela página da 4E Energy e quero saber da promoção Comprou, Ganhou (moto elétrica).",
+  notice: "Condições, prazo e disponibilidade da promoção são confirmados pela equipe da 4E Energy. Imagem ilustrativa.",
+  photo: "promocao-moto" as PhotoName,
+  photoAlt: "Arte da promoção Comprou, Ganhou! da 4E Energy: moto elétrica azul com o logo da 4E em frente à sede (imagem ilustrativa)",
+} as const;
 
 export interface Stat {
   value: number | null;

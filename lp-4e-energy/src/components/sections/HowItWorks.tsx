@@ -46,7 +46,7 @@ export function HowItWorks() {
       style={{ ["--p" as string]: 0 }}
     >
       {/* pt = altura do header fixo; items-center-safe: se a tela for baixa, o excesso vai para baixo e o título nunca é cortado */}
-      <div className={isReduced ? "container-site" : "lg:sticky lg:top-0 lg:h-[100svh] lg:overflow-hidden lg:pt-(--header-h)"}>
+      <div className={isReduced ? "container-site" : "lg:sticky lg:top-0 lg:h-[100svh] lg:overflow-hidden lg:pt-(--topo-h)"}>
         <div className={`container-site ${isReduced ? "" : "lg:flex lg:h-full lg:items-center-safe lg:gap-16"}`}>
           {/* Texto e etapas */}
           <div className="relative z-10 lg:flex-1">

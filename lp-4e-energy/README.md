@@ -54,16 +54,16 @@ cidade do formulário **nunca** vão para o `dataLayer` nem para o painel (há t
 `cta_id` de WhatsApp: `cta_whatsapp_navbar`, `cta_whatsapp_hero`, `cta_whatsapp_modelo`, `cta_whatsapp_rentabilidade`, `cta_whatsapp_investimento`,
 `cta_whatsapp_seguranca`, `cta_whatsapp_faq`, `cta_whatsapp_final`, `cta_whatsapp_footer`, `cta_whatsapp_footer_contato`,
 `cta_whatsapp_menu`, `cta_whatsapp_barra_mobile`, `fab_whatsapp`, `cta_whatsapp_404`, `cta_whatsapp_assinatura`,
-`cta_whatsapp_gestao_usinas`, `cta_whatsapp_bess`. Formulário: `form_diagnostico`.
-Outros `cta_id`: `cta_ver_modelo_hero`, `cta_diagnostico_menu`, `cta_diagnostico_barra_mobile`, `cta_diagnostico_final`.
+`cta_whatsapp_gestao_usinas`, `cta_whatsapp_bess`, `cta_whatsapp_promocao`. Formulário: `form_diagnostico`.
+Outros `cta_id`: `cta_faixa_promocao` (faixa da promoção no topo), `cta_ver_modelo_hero`, `cta_diagnostico_menu`, `cta_diagnostico_barra_mobile`, `cta_diagnostico_final`.
 
-Seções (`id`, na ordem): `topo`, `numeros`, `para-quem`, `modelo`, `rentabilidade`, `investimento`, `gestao`, `seguranca`, `sobre`,
+Seções (`id`, na ordem): `topo`, `promocao`, `numeros`, `para-quem`, `modelo`, `rentabilidade`, `investimento`, `gestao`, `seguranca`, `sobre`,
 `usinas`, `diagnostico`, `outras-solucoes`, `perguntas-frequentes`, `cta-final`. URLs finais por grupo de anúncio: `/#modelo`, `/#rentabilidade`, `/#investimento`,
 `/#gestao`, `/#seguranca`, `/#diagnostico`.
 
 ### Fotos
 
-As 9 fotos em `public/images` são ilustrativas (Unsplash) até o cliente enviar as reais. Para trocar, salve os JPEGs
+As 9 fotos em `public/images` são ilustrativas (Unsplash) até o cliente enviar as reais. A arte da promoção (`promocao-moto-*`) é do cliente e também está no manifesto: se regenerar com o comando abaixo, inclua o JPEG dela na pasta ou a entrada some do `images.json`. Para trocar, salve os JPEGs
 com os mesmos nomes numa pasta e regenere as variantes e o manifesto de blur:
 
 ```bash

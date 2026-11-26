@@ -123,7 +123,7 @@ export function Hero() {
 
         {/* Texto principal */}
         <div
-          className="relative z-10 flex h-full items-start pt-[calc(var(--header-h)+4svh)] lg:items-center lg:pt-[calc(var(--header-h)+16px)] lg:pb-10"
+          className="relative z-10 flex h-full items-start pt-[calc(var(--topo-h)+4svh)] lg:items-center lg:pt-[calc(var(--topo-h)+16px)] lg:pb-10"
           style={{ opacity: "calc(1 - var(--e) * 2.4)", transform: "translate3d(0, calc(var(--e) * -16vh), 0)" }}
         >
           <div className="container-site">

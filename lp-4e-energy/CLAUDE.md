@@ -46,8 +46,8 @@ src/
 ├── app/            layout, page (11 seções), politica-de-privacidade, not-found, sitemap, robots,
 │                   opengraph-image, icon.png, apple-icon.png, api/{collect,login,dashboard,ga4,google-ads}
 ├── components/
-│   ├── layout/     Header (nav por âncora + WhatsApp), MobileMenu, Footer, Logo/RingMark, WhatsAppFloat, MobileCtaBar
-│   ├── sections/   Hero (anel + clip-path), Marquee, Stats, AudienceFit, HowItWorks (scrollytelling), RevenueModel, InvestmentReturn (faixas investimento x renda),
+│   ├── layout/     Header (nav por âncora + WhatsApp, com a PromoStrip em cima), MobileMenu, Footer, Logo/RingMark, WhatsAppFloat, MobileCtaBar
+│   ├── sections/   Hero (anel + clip-path), Marquee, PromoSection (promoção da moto), Stats, AudienceFit, HowItWorks (scrollytelling), RevenueModel, InvestmentReturn (faixas investimento x renda),
 │   │               ManagementGrid (GlowCard), SecurityBlocks (Seal), About (parallax), Gallery (bento), DiagnosticSection
 │   │               (+DiagnosticForm), OtherSolutions, FaqSection, FinalCta
 │   ├── motion/     Reveal (CSS) + RevealObserver (1 IntersectionObserver), Counter, SmoothScroll
@@ -65,7 +65,7 @@ src/
 public/brand (logo recortado do JPEG) · public/dashboard (UI do painel) · app/llms.txt/route.ts (gerado da copy)
 ```
 
-**Seções (`id`, na ordem):** `topo`, `numeros`, `para-quem`, `modelo`, `rentabilidade`, `investimento`, `gestao`, `seguranca`, `sobre`, `usinas`, `diagnostico`, `outras-solucoes`, `perguntas-frequentes`, `cta-final`. Toda `<section>` nova precisa de `id` (funil do painel + `section_view`) e da classe `cv-auto` se ficar abaixo da dobra.
+**Seções (`id`, na ordem):** `topo`, `promocao`, `numeros`, `para-quem`, `modelo`, `rentabilidade`, `investimento`, `gestao`, `seguranca`, `sobre`, `usinas`, `diagnostico`, `outras-solucoes`, `perguntas-frequentes`, `cta-final`. Toda `<section>` nova precisa de `id` (funil do painel + `section_view`) e da classe `cv-auto` se ficar abaixo da dobra.
 
 ---
 
@@ -141,6 +141,7 @@ Ver `docs/PENDENCIAS.md` (cliente) e `../MEMORY.md` (internas). Resumo: WhatsApp
 
 ## Histórico
 
+- 2026-11-26 — Promoção "Comprou, Ganhou!" (moto elétrica), para o tráfego pago: faixa rodando fixa acima do menu (`PromoStrip`, `--promo-h` 34px; offsets usam `--topo-h` = menu + faixa) e seção `#promocao` logo depois do hero com a arte do cliente (`public/images/promocao-moto-*`), passos e WhatsApp `cta_whatsapp_promocao`; faixa = `click_cta` `cta_faixa_promocao`. Copy em `PROMO` (`home.ts`). Para tirar a promoção: remover `<PromoStrip>` do Header, `<PromoSection>` da page e zerar `--promo-h`. Âncoras da mesma página agora são tratadas no `SmoothScroll`: antes de rolar liga `.secoes-renderizadas` no `<html>` (todas as `.cv-auto` com altura real), chama `lenis.resize()` e rola descontando o `scroll-padding-top` (antes o destino escapava centenas de px porque as seções mudavam de altura no caminho, e o offset do Lenis somava com o padding). Também reposiciona quem entra por URL com âncora (anúncios) e troca o hash com `replaceState` (não conta PageView no Pixel).
 - 2026-11-02 — A pedido do cliente: nomenclatura "usina gerida" trocada por "usina de investimento" em toda a página (copy, metadata, schema Service, llms.txt, mensagens do WhatsApp); usina não é só de solo, também em telhado de galpões (definição, galeria, FAQ "Preciso ter terreno ou telhado?", campo do formulário "Já possui área de telhado ou terreno?").
 - 2026-10-26 — Seção `investimento` (Investimento x retorno: R$ 50/100/200 mil → até R$ 1.600/3.600/7.200 por mês, com aviso) logo após `rentabilidade`, a pedido do cliente; FAQ de terreno e de investimento atualizadas.
 

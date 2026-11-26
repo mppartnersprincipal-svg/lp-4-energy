@@ -43,5 +43,10 @@
     "width": 2000,
     "height": 1500,
     "blur": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAQAgCdASoQAAwAA4BaJbACdAEe2NdAZwcoAP3uDTgDx5TTBA06UGLPLO4DXDXdJAPMg9sAVF0miv7VuJH3c6oGB/TdFiI/+Q8t17oAn/YYbtwsmgAAAA=="
+  },
+  "promocao-moto": {
+    "width": 900,
+    "height": 1600,
+    "blur": "data:image/webp;base64,UklGRuwAAABXRUJQVlA4IOAAAACwBQCdASoQAB0APu1iqU2ppaOiMAgBMB2JbACdMoRwGRA59suwRhQwVmYJihW+QS2BGgQ4DgAA/uMeIOeDyVyPWeG4fVVQ7zQ7+RZazJYUDTuBrdKLf36UtjL8fnbKfcVCGphfYkaMZjQCupN77m08a4/JS2zGZwIk44f1/zkgsfBBoDIRnucQBelHTN+nowtyFOBVmgDIObuPVmOyDXc+K7E5+6pAC+1J7O50hqJvLLXUM1mj1I/B6dhEIDELv4EtWJ3F3V3t0+gbWeP4kNq1tJ2zeqiyp/yzbQ3fJdQAAA=="
   }
 }

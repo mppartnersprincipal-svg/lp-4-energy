@@ -55,7 +55,7 @@ const SECTIONS = [
 export default function PoliticaPage() {
   return (
     <>
-      <section id="topo" aria-labelledby="politica-title" className="navy-glow pt-[calc(var(--header-h)+48px)] pb-14">
+      <section id="topo" aria-labelledby="politica-title" className="navy-glow pt-[calc(var(--topo-h)+48px)] pb-14">
         <div className="container-site flex flex-col gap-5">
           <Link href="/" className="text-sm text-mist transition-colors hover:text-white">
             ← Voltar para a página inicial

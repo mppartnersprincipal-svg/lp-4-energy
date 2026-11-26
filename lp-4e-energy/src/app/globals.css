@@ -15,6 +15,9 @@
   --cor-tinta-suave: #4f6283;
   --cor-nevoa: #a9b8d3;
   --header-h: 72px;
+  /* Faixa da promoção acima do menu; --topo-h = altura total do cabeçalho fixo */
+  --promo-h: 34px;
+  --topo-h: calc(var(--header-h) + var(--promo-h));
 }
 
 @theme {
@@ -88,7 +91,7 @@
 }
 
 html {
-  scroll-padding-top: calc(var(--header-h) + 16px);
+  scroll-padding-top: calc(var(--topo-h) + 16px);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -137,6 +140,10 @@ html.lenis body { height: auto; }
   .cv-auto {
     content-visibility: auto;
     contain-intrinsic-size: auto 720px;
+  }
+  /* Ligada antes de rolar até uma âncora: com as alturas reais o destino não muda no meio do caminho */
+  .secoes-renderizadas .cv-auto {
+    content-visibility: visible;
   }
 
   /* Marcas de escala em ciano (assinatura "telemetria", eco dos traços do símbolo) */

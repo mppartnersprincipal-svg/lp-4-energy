@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/layout/Logo";
 import { MobileMenu } from "@/components/layout/MobileMenu";
+import { PromoStrip } from "@/components/layout/PromoStrip";
 import { IconMenu, IconX } from "@/components/ui/icons";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { anchorHref, NAV_ITEMS } from "@/lib/site";
@@ -25,6 +26,7 @@ export function Header() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50">
+      <PromoStrip href={anchorHref(pathname, "promocao")} />
       <div
         className={`transition-[background-color,box-shadow,border-color] duration-500 ${
           isSolid
