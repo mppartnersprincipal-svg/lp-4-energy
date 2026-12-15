@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
-import { IconCheck, IconSeta, WhatsAppIcon } from "@/components/ui/icons";
+import { IconCheck, IconSeta } from "@/components/ui/icons";
+import { PrivateWhatsAppButton } from "@/components/ui/PrivateWhatsAppButton";
 import {
   buildLeadMessage,
   CAPITAL_RANGES,
@@ -31,7 +32,7 @@ export function DiagnosticForm() {
   const baseId = useId();
   const [values, setValues] = useState<LeadInput>(EMPTY);
   const [errors, setErrors] = useState<LeadErrors>({});
-  const [sentUrl, setSentUrl] = useState<string | null>(null);
+  const [sentMessage, setSentMessage] = useState<string | null>(null);
 
   function update(field: keyof LeadInput) {
     return (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -51,13 +52,13 @@ export function DiagnosticForm() {
       firstInvalid?.focus();
       return;
     }
-    const url = buildWhatsAppUrl(buildLeadMessage(values, getUtms()));
+    const message = buildLeadMessage(values, getUtms());
     track("form_complete", { form_id: FORM_ID, capital_range: values.capitalRange, investor_type: values.investorType });
-    setSentUrl(url);
-    window.setTimeout(() => openWhatsApp(url), OPEN_DELAY_MS);
+    setSentMessage(message);
+    window.setTimeout(() => openWhatsApp(buildWhatsAppUrl(message)), OPEN_DELAY_MS);
   }
 
-  if (sentUrl) {
+  if (sentMessage) {
     return (
       <div className="flex flex-col items-start gap-5 rounded-2xl bg-white p-7 text-ink shadow-lift sm:p-9" role="status">
         <span className="grid size-12 place-items-center rounded-full bg-cyan text-navy-deep"><IconCheck className="size-6" strokeWidth={2.4} /></span>
@@ -65,15 +66,7 @@ export function DiagnosticForm() {
         <p className="leading-relaxed text-ink-soft">
           Estamos abrindo o WhatsApp com a sua mensagem pronta. Se a janela não abrir, use o botão abaixo.
         </p>
-        <a
-          href={sentUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-wa px-6 font-semibold text-navy-deep"
-        >
-          <WhatsAppIcon className="size-5" />
-          Abrir o WhatsApp
-        </a>
+        <PrivateWhatsAppButton label="Abrir o WhatsApp" message={sentMessage} />
       </div>
     );
   }

@@ -93,8 +93,16 @@ const missingUtm = events.filter((e) => e.utm_source !== "google" || e.utm_campa
 const formEvent = events.find((e) => e.event === "form_complete");
 const leaked = JSON.stringify(dataLayer).match(/Teste Qualidade|62999990000|Goiânia/);
 const sectionIds = [...new Set(events.filter((e) => e.event === "section_view").map((e) => e.section_id))];
+// Nenhum atributo (href, data-*, value) pode guardar a resposta do lead depois do envio: as tags do GTM leem a página
+const leakedInDom = await page.evaluate(() => {
+  const decode = (value) => { try { return decodeURIComponent(value); } catch { return value; } };
+  return [...document.querySelectorAll("*")].flatMap((el) =>
+    [...el.attributes].filter((a) => /Teste Qualidade|99999-?0000/.test(decode(a.value))).map((a) => `${el.tagName.toLowerCase()}[${a.name}]`),
+  );
+});
 results.form = {
   formEvent,
+  leakedInDom,
   leaked: Boolean(leaked),
   success: await page.locator("[role='status']").count(),
 };
