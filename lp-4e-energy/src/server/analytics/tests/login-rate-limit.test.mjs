@@ -1,17 +1,19 @@
-// Limite de tentativas do login do /dashboard (src/server/analytics/rate-limit.js). Sem SUPABASE_*: só a camada em memória.
+// Limite de tentativas do login do /dashboard (src/server/analytics/rate-limit.js): memória e banco simulado.
+// A trava do banco de verdade fica na migration 0003; a rota inteira é testada em src/app/api/login/route.test.ts.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import {
-  MAX_FAILURES, WINDOW_MS, checkLoginLimit, clientIp, hashIp, recordLoginAttempt, resetLoginLimitMemory, tooManyAttemptsMessage,
+  MAX_ATTEMPTS, WINDOW_MS, clientIp, hashIp, recordLoginSuccess, registerLoginAttempt, resetLoginLimitMemory, tooManyAttemptsMessage,
 } from '../rate-limit.js';
 
-delete process.env.SUPABASE_URL;
-delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-const NOW = Date.parse('2026-10-23T15:00:00Z');
+const NOW = Date.parse('2026-12-15T15:00:00Z');
 const headers = (h) => (name) => h[name];
 
-beforeEach(() => resetLoginLimitMemory());
+beforeEach(() => {
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  resetLoginLimitMemory();
+});
 
 test('IP vem do 1º valor de x-forwarded-for, senão de x-real-ip', () => {
   assert.equal(clientIp(headers({ 'x-forwarded-for': '200.1.2.3, 10.0.0.1', 'x-real-ip': '9.9.9.9' })), '200.1.2.3');
@@ -27,28 +29,63 @@ test('hash do IP é sha256 hex e não contém o IP', () => {
   assert.notEqual(h, hashIp('200.1.2.4'));
 });
 
-test(`bloqueia depois de ${MAX_FAILURES} falhas na janela e informa o Retry-After`, async () => {
+test(`libera ${MAX_ATTEMPTS} tentativas na janela e informa o Retry-After`, async () => {
   const ip = hashIp('200.1.2.3');
-  for (let i = 0; i < MAX_FAILURES; i++) {
-    assert.equal(await checkLoginLimit(ip, NOW + i * 1000), 0, `tentativa ${i + 1} ainda liberada`);
-    await recordLoginAttempt(ip, false, NOW + i * 1000);
-  }
-  const wait = await checkLoginLimit(ip, NOW + MAX_FAILURES * 1000);
-  assert.equal(wait, (WINDOW_MS - MAX_FAILURES * 1000) / 1000);
-  assert.equal(await checkLoginLimit(hashIp('200.1.2.4'), NOW), 0, 'outro IP segue liberado');
+  for (let i = 0; i < MAX_ATTEMPTS; i++) assert.equal(await registerLoginAttempt(ip, NOW + i * 1000), 0, `tentativa ${i + 1}`);
+  assert.equal(await registerLoginAttempt(ip, NOW + MAX_ATTEMPTS * 1000), (WINDOW_MS - MAX_ATTEMPTS * 1000) / 1000);
+  assert.equal(await registerLoginAttempt(hashIp('200.1.2.4'), NOW), 0, 'outro IP segue liberado');
 });
 
-test('libera quando a falha mais antiga sai da janela de 15 min', async () => {
+test('500 chamadas simultâneas: só as vagas do limite passam', async () => {
   const ip = hashIp('200.1.2.3');
-  for (let i = 0; i < MAX_FAILURES; i++) await recordLoginAttempt(ip, false, NOW + i * 1000);
-  assert.ok((await checkLoginLimit(ip, NOW + WINDOW_MS - 1)) > 0);
-  assert.equal(await checkLoginLimit(ip, NOW + WINDOW_MS), 0);
+  const waits = await Promise.all(Array.from({ length: 500 }, () => registerLoginAttempt(ip, NOW)));
+  assert.equal(waits.filter((w) => w === 0).length, MAX_ATTEMPTS);
 });
 
-test('sucesso não conta como falha', async () => {
+test('tentativa bloqueada não estende o bloqueio; a vaga abre quando a mais antiga sai da janela', async () => {
   const ip = hashIp('200.1.2.3');
-  for (let i = 0; i < MAX_FAILURES; i++) await recordLoginAttempt(ip, true, NOW + i);
-  assert.equal(await checkLoginLimit(ip, NOW + MAX_FAILURES), 0);
+  for (let i = 0; i < MAX_ATTEMPTS; i++) await registerLoginAttempt(ip, NOW + i * 1000);
+  for (let i = 0; i < 20; i++) assert.ok((await registerLoginAttempt(ip, NOW + WINDOW_MS - 1)) > 0);
+  assert.equal(await registerLoginAttempt(ip, NOW + WINDOW_MS), 0);
+  assert.ok((await registerLoginAttempt(ip, NOW + WINDOW_MS)) > 0, 'só uma vaga abriu');
+});
+
+test('login certo zera a conta do IP', async () => {
+  const ip = hashIp('200.1.2.3');
+  for (let i = 0; i < MAX_ATTEMPTS; i++) await registerLoginAttempt(ip, NOW);
+  await recordLoginSuccess(ip);
+  assert.equal(await registerLoginAttempt(ip, NOW), 0);
+});
+
+test('com banco: registra pela RPC, respeita o bloqueio dele e grava o login certo', async (t) => {
+  process.env.SUPABASE_URL = 'https://banco.teste';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'chave-de-teste';
+  const calls = [];
+  let answer = 0;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body && JSON.parse(init.body) });
+    return url.includes('/rpc/') ? Response.json(answer) : new Response(null, { status: 201 });
+  });
+  const ip = hashIp('200.1.2.3');
+  assert.equal(await registerLoginAttempt(ip, NOW), 0);
+  assert.deepEqual(calls[0], {
+    url: 'https://banco.teste/rest/v1/rpc/energy4e_register_login_attempt', method: 'POST',
+    body: { p_ip_hash: ip, p_max_attempts: MAX_ATTEMPTS, p_window_seconds: 900 },
+  });
+  answer = 600; // outra instância da Vercel já gastou as vagas
+  for (let i = 0; i < 10; i++) assert.equal(await registerLoginAttempt(ip, NOW), 600);
+  await recordLoginSuccess(ip);
+  assert.deepEqual(calls.at(-1), { url: 'https://banco.teste/rest/v1/energy4e_login_attempts', method: 'POST', body: [{ ip_hash: ip, success: true }] });
+});
+
+test('banco fora do ar: o limite em memória continua valendo', async (t) => {
+  process.env.SUPABASE_URL = 'https://banco.teste';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'chave-de-teste';
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('sem rede'); });
+  t.mock.method(console, 'error', () => {});
+  const ip = hashIp('200.1.2.3');
+  const waits = await Promise.all(Array.from({ length: 50 }, () => registerLoginAttempt(ip, NOW)));
+  assert.equal(waits.filter((w) => w === 0).length, MAX_ATTEMPTS);
 });
 
 test('mensagem do 429 em minutos, sem revelar nada da senha', () => {

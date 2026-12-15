@@ -1,21 +1,24 @@
-// Limite de tentativas do login do /dashboard: no máximo 5 falhas por IP a cada 15 min → 429 + Retry-After.
+// Limite de tentativas do login do /dashboard: no máximo 5 por IP a cada 15 min → 429 + Retry-After.
+// A tentativa é registrada ANTES de conferir a senha, e conferir + registrar é um passo só. Assim, chamadas
+// simultâneas disputam as mesmas 5 vagas. Login certo zera a conta do IP.
 // Duas camadas, vale a mais restritiva:
-//  1) Tabela energy4e_login_attempts no Supabase (service role): compartilhada entre as instâncias da Vercel.
-//  2) Map em memória: vale só para a instância da função que atendeu (a Vercel pode subir várias e
-//     reciclá-las a qualquer hora). Segura o limite se o banco não estiver configurado ou se a migration
-//     supabase/migrations/0002_energy4e_login_attempts.sql ainda não tiver sido aplicada.
+//  1) Map em memória: vale só para a instância da função que atendeu (a Vercel pode subir várias e
+//     reciclá-las a qualquer hora). Roda sem await, então nada passa no meio. Segura o limite sozinho se o
+//     banco não estiver configurado, falhar ou ainda não tiver a migration 0003.
+//  2) RPC energy4e_register_login_attempt no Supabase (migration 0003, sobre a tabela da 0002): vale para
+//     todas as instâncias, com trava por IP dentro da transação.
 // O IP nunca é gravado: só sha256(salt fixo do projeto + IP).
 import { createHash } from 'node:crypto';
-import { configured, insert, selectAll } from './db.js';
+import { configured, insert, rpc } from './db.js';
 
-export const MAX_FAILURES = 5;
+export const MAX_ATTEMPTS = 5;
 export const WINDOW_MS = 15 * 60 * 1000;
 const TABLE = 'energy4e_login_attempts';
 const SALT = 'energy4e-dashboard-login-v1';
 const MAX_TRACKED_IPS = 10000; // teto do Map: rajada de IPs diferentes não estoura a memória
 
-/** ipHash → instantes (ms) das falhas ainda dentro da janela. */
-const failures = new Map();
+/** ipHash → instantes (ms) das tentativas ainda dentro da janela, da mais antiga para a mais nova. */
+const attempts = new Map();
 let warned = false;
 
 const firstValue = (v) => (Array.isArray(v) ? v[0] : v);
@@ -31,63 +34,66 @@ export const hashIp = (ip) => createHash('sha256').update(`${SALT}:${ip}`).diges
 export const tooManyAttemptsMessage = (seconds) =>
   `Muitas tentativas. Tente de novo em ${Math.max(1, Math.ceil(seconds / 60))} min.`;
 
-/** Segundos até a falha mais antiga que ainda conta sair da janela (0 = liberado). */
-function retryAfterSeconds(failureTimesDesc, now) {
-  if (failureTimesDesc.length < MAX_FAILURES) return 0;
-  const releaseAt = failureTimesDesc[MAX_FAILURES - 1] + WINDOW_MS;
-  return Math.max(1, Math.ceil((releaseAt - now) / 1000));
-}
-
-/** Remove do Map as falhas fora da janela e os IPs que ficaram sem nenhuma. */
+/** Remove do Map as tentativas fora da janela e os IPs que ficaram sem nenhuma. */
 function pruneExpired(now) {
-  for (const [key, times] of failures) {
+  for (const [key, times] of attempts) {
     const recent = times.filter((t) => now - t < WINDOW_MS);
-    if (recent.length) failures.set(key, recent);
-    else failures.delete(key);
+    if (recent.length) attempts.set(key, recent);
+    else attempts.delete(key);
   }
 }
 
 function warnOnce(err) {
   if (warned) return;
   warned = true;
-  console.error('[login] limite só em memória (por instância); Supabase indisponível:', err.message);
+  console.error('[login] limite só em memória (por instância); Supabase indisponível ou sem a migration 0003:', err.message);
 }
 
-function memoryRetryAfter(ipHash, now) {
+/** Confere e registra de uma vez. Devolve os segundos de espera (0 = registrada e liberada). */
+function registerInMemory(ipHash, now) {
   pruneExpired(now);
-  const times = [...(failures.get(ipHash) || [])].sort((a, b) => b - a);
-  return retryAfterSeconds(times, now);
+  const times = attempts.get(ipHash) || [];
+  if (times.length >= MAX_ATTEMPTS) {
+    return Math.max(1, Math.ceil((times.at(-MAX_ATTEMPTS) + WINDOW_MS - now) / 1000));
+  }
+  if (!attempts.has(ipHash) && attempts.size >= MAX_TRACKED_IPS) attempts.delete(attempts.keys().next().value);
+  attempts.set(ipHash, [...times, now]);
+  return 0;
 }
 
-async function databaseRetryAfter(ipHash, now) {
-  if (!configured()) return 0;
-  const since = encodeURIComponent(new Date(now - WINDOW_MS).toISOString());
-  const query = `select=created_at&ip_hash=eq.${ipHash}&success=eq.false&created_at=gte.${since}&order=created_at.desc`;
-  const rows = await selectAll(TABLE, query, MAX_FAILURES, MAX_FAILURES);
-  return retryAfterSeconds(rows.map((r) => Date.parse(r.created_at)), now);
+/** Desfaz o registro de uma tentativa que o banco recusou: insistir durante o bloqueio não o estende. */
+function releaseInMemory(ipHash, at) {
+  const times = attempts.get(ipHash) || [];
+  const index = times.lastIndexOf(at);
+  if (index >= 0) attempts.set(ipHash, times.filter((_, i) => i !== index));
 }
 
-/** Segundos que o IP ainda precisa esperar (0 = pode tentar). Nunca lança. */
-export async function checkLoginLimit(ipHash, now = Date.now()) {
-  const fromMemory = memoryRetryAfter(ipHash, now);
-  let fromDatabase = 0;
+/**
+ * Registra a tentativa antes de conferir a senha. Nunca lança.
+ * @returns {Promise<number>} segundos que o IP precisa esperar (0 = pode conferir a senha)
+ */
+export async function registerLoginAttempt(ipHash, now = Date.now()) {
+  const wait = registerInMemory(ipHash, now);
+  if (wait > 0 || !configured()) return wait;
   try {
-    fromDatabase = await databaseRetryAfter(ipHash, now);
+    const seconds = Number(await rpc('energy4e_register_login_attempt', {
+      p_ip_hash: ipHash, p_max_attempts: MAX_ATTEMPTS, p_window_seconds: WINDOW_MS / 1000,
+    }));
+    if (!(seconds > 0)) return 0;
+    releaseInMemory(ipHash, now);
+    return seconds;
   } catch (err) {
     warnOnce(err);
+    return 0;
   }
-  return Math.max(fromMemory, fromDatabase);
 }
 
-/** Registra a tentativa (falha conta para o limite; sucesso fica só no histórico do banco). Nunca lança. */
-export async function recordLoginAttempt(ipHash, success, now = Date.now()) {
-  if (!success) {
-    if (!failures.has(ipHash) && failures.size >= MAX_TRACKED_IPS) failures.delete(failures.keys().next().value);
-    failures.set(ipHash, [...(failures.get(ipHash) || []), now]);
-  }
+/** Login certo: zera a conta do IP. No banco, a linha de sucesso faz a RPC ignorar o que veio antes dela. Nunca lança. */
+export async function recordLoginSuccess(ipHash) {
+  attempts.delete(ipHash);
   if (!configured()) return;
   try {
-    await insert(TABLE, [{ ip_hash: ipHash, success }]);
+    await insert(TABLE, [{ ip_hash: ipHash, success: true }]);
   } catch (err) {
     warnOnce(err);
   }
@@ -95,6 +101,6 @@ export async function recordLoginAttempt(ipHash, success, now = Date.now()) {
 
 /** Só para testes. */
 export function resetLoginLimitMemory() {
-  failures.clear();
+  attempts.clear();
   warned = false;
 }
